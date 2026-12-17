@@ -1,0 +1,2 @@
+import {Outlet} from "react-router";import Navigation from "../components/Navigation";
+export default function MainLayout(){return <div className="app"><header className="header"><div className="brand"><span className="brand-mark">АВ</span><div><h1>AgroVet Market</h1><p>Товары и услуги для здоровья животных</p></div></div><Navigation/></header><main><Outlet/></main><footer>AgroVet Market · Маркетплейс для сельского хозяйства</footer></div>}

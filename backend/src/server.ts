@@ -1,0 +1,13 @@
+import express from "express";
+import cors from "cors";
+import {initDb,getDb,saveDb} from "./db.js";
+const app=express(); app.use(cors()); app.use(express.json());
+const row=(r:any[])=>({id:r[0],name:r[1],price:r[2],category:r[3],inStock:Boolean(r[4]),description:r[5]});
+const all=()=>getDb().exec("SELECT id,name,price,category,inStock,description FROM products ORDER BY id")[0]?.values.map(row) ?? [];
+app.get("/api/products",(req,res)=>{let items=all(); const q=String(req.query.search||"").toLowerCase(); const cat=String(req.query.category||"all"); const stock=String(req.query.stock||"all"); if(q)items=items.filter(p=>p.name.toLowerCase().includes(q)||p.description?.toLowerCase().includes(q)); if(cat!=="all")items=items.filter(p=>p.category===cat); if(stock!=="all")items=items.filter(p=>p.inStock===(stock==="available")); res.json(items);});
+app.get("/api/products/stats",(_req,res)=>{const p=all();res.json({total:p.length,available:p.filter(x=>x.inStock).length,categories:new Set(p.map(x=>x.category)).size});});
+app.get("/api/products/:id",(req,res)=>{const p=all().find(x=>x.id===Number(req.params.id)); if(!p)return res.status(404).json({error:"Позиция не найдена"});res.json(p);});
+app.post("/api/products",(req,res)=>{const {name,price,category,inStock,description=""}=req.body; if(typeof name!=="string"||name.trim().length<3||!Number.isFinite(price)||price<=0||typeof category!=="string")return res.status(400).json({error:"Проверьте название, цену и категорию"});getDb().run("INSERT INTO products(name,price,category,inStock,description) VALUES(?,?,?,?,?)",[name.trim(),price,category,inStock===false?0:1,String(description)]);saveDb();res.status(201).json(all().at(-1));});
+app.patch("/api/products/:id",(req,res)=>{const id=Number(req.params.id);const p=all().find(x=>x.id===id);if(!p)return res.status(404).json({error:"Позиция не найдена"});const next={...p,...req.body};getDb().run("UPDATE products SET name=?,price=?,category=?,inStock=?,description=? WHERE id=?",[next.name,next.price,next.category,next.inStock?1:0,next.description||"",id]);saveDb();res.json(all().find(x=>x.id===id));});
+app.delete("/api/products/:id",(req,res)=>{getDb().run("DELETE FROM products WHERE id=?",[Number(req.params.id)]);saveDb();res.status(204).end();});
+const port=3000; initDb().then(()=>app.listen(port,()=>console.log(`AgroVet API: http://localhost:${port}`))).catch(console.error);

@@ -1,0 +1,2 @@
+import type {Product} from "../types/Product";import ProductCard from "./ProductCard";
+export default function ProductList({products,onRemove,onToggleAvailability}:{products:Product[];onRemove:(id:number)=>void;onToggleAvailability:(id:number)=>void}){if(!products.length)return <p className="empty">По выбранным условиям ничего не найдено.</p>;return <div className="catalog">{products.map(p=><ProductCard key={p.id} product={p} onRemove={onRemove} onToggleAvailability={onToggleAvailability}/>)}</div>}
